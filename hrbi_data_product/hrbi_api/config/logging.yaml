@@ -1,0 +1,78 @@
+# Logging configuration. Edit here; no code change is needed.
+#
+# The code writes structured events with log_event(); this file decides how they are written:
+# the level, the line format, the fields shown, where lines go, and which events are switched off.
+#
+# The environment variable HRBI_LOG_LEVEL, when set, replaces "level" below.
+# A mistake in this file never stops the API: the bad entry is skipped and one warning
+# (logging_config_invalid) lists what was wrong.
+# Indent with spaces (never tabs).
+
+logging:
+  # The level for the whole API: INFO, WARNING, ERROR or CRITICAL.
+  level: INFO
+
+  # How a line looks.
+  format:
+    style: json                     # json (one object per line) or text (a readable line)
+    fields: [timestamp, level, logger, function, line, message]   # the standard fields shown, in this order
+    static_fields:                  # added to every line
+      service: hrbi-data-product-api
+
+  # Where lines go. Each destination has its own lowest level. Lambda sends stdout and stderr to CloudWatch.
+  destinations:
+    - name: console
+      type: console                 # the only type supported
+      stream: stderr                # stdout or stderr
+      level: INFO
+
+  # The level of one module or package, when it should differ from "level" above.
+  # A module logs only events at or above its level, so WARNING silences its INFO events.
+  # Example:  hrbi_api.repositories: WARNING
+  loggers: {}
+
+  # Libraries that log by themselves.
+  third_party:
+    pg8000: WARNING
+    botocore: WARNING
+
+  # INFO events that are switched off. They are step-by-step trace events: useful while finding a problem, too many
+  # to write on every request. Delete a name from this list (and deploy) to switch that event on. Warnings and
+  # errors cannot be switched off.
+  disabled_events:
+    # the path of a request
+    - request_received
+    - route_resolved
+    - route_not_found
+    - method_not_allowed
+    - handler_started
+    - handler_finished
+    # what the catalog endpoints did
+    - caller_not_given
+    - caller_value_rejected
+    - schema_requested
+    - product_list_built
+    - public_schema_built
+    - authorized_schema_built
+    - endpoints_listed
+    - listing_candidates
+    - grant_skipped
+    # the checks of an authorization
+    - authorization_step
+    - api_version_resolved
+    # the cache and the database
+    - cache_hit
+    - cache_miss
+    - repository_ready
+    - grant_rows_loaded
+    - config_rows_loaded
+    - service_account_rows_loaded
+    - database_query_started
+    - database_query_completed
+    # start-up detail
+    - secret_fetch_started
+    - secret_cache_hit
+    - singleton_created
+    - endpoint_config_file_read
+    - data_model_file_read
+    - catalog_controller_assembled

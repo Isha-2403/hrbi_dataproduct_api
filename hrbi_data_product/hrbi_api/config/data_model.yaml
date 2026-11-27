@@ -1,0 +1,49 @@
+# How the API reads the configuration tables: the facts about the data that used to be written in the code.
+#
+# To change one of them, edit this file. No Python change is needed.
+# The file is read when a Lambda first needs it and checked completely; a mistake is reported in the log
+# (message: data_model_invalid) and the API answers 500 configuration_error until it is fixed.
+# Indent with spaces (never tabs).
+
+# The version in the URL (/data-products/{name}/{version}/...) -> the version of the product's row in the Config Store.
+# The first version number is not settled yet, so v1 and v2 both map to 1. Remove one when it is.
+api_versions:
+  v1: 1
+  v2: 1
+
+# The words stored in the status columns. Comparison ignores case and surrounding spaces.
+statuses:
+  grant:
+    pending: PENDING
+    active: ACTIVE
+    expired: EXPIRED
+    revoked: REVOKED
+  service_account:
+    active: ACTIVE
+    revoked: REVOKED
+
+# The interface names a grant can approve.
+grant_interfaces:
+  - exploratory
+  - standard-query
+  - bulk-query
+
+# Only grants of this interface may list bulk_formats; it must be one of the grant_interfaces above.
+bulk_interface: bulk-query
+
+# Where a real table names a column differently from the code, write it here as
+#     <name the code uses>: <name in the database>
+# Tables: grant (hrbi_access_grant), config (hrbi_config_store), service_account (hrbi_service_account).
+column_names:
+  grant:
+    service_account_name: service_account
+
+# The field names of the database secret in AWS Secrets Manager (the JSON that holds the connection details).
+# For each of host, dbname, user, password, port and sslmode, list the names this environment's secret may use; the first
+# one present is used. An entry left out is looked up under its own name only (port, sslmode: as written here).
+# These are field NAMES only. The values stay in Secrets Manager and never belong in this file.
+database_secret_fields:
+  host: [host, hostname, database_url, database_host]
+  dbname: [dbname, database, db, database_name]
+  user: [user, username, database_user]
+  password: [password, database_pw, database_password]

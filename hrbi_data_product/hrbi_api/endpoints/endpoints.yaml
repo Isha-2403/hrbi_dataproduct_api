@@ -1,0 +1,101 @@
+# Endpoint configuration: the single source of truth for every endpoint the API serves, across all three Lambdas.
+#
+# To change what the API exposes, edit this file. No Python change is needed.
+#   * Add or change an endpoint ........ edit its block under "endpoints".
+#   * Mark an endpoint as built ......... set "implemented: true" (and add its handler to that Lambda's HANDLERS).
+#   * Hide an endpoint from GET /endpoints ... set "listed: false" (the route still works).
+# Indent with spaces (never tabs). Put text and patterns in double quotes.
+# The file is read when a Lambda starts and checked completely; a mistake is reported in the log
+# (message: endpoint_config_invalid) and the API answers 500 configuration_error until it is fixed.
+
+# Allowed shape of each {parameter} used in a path (regular expressions; no braces inside).
+# Product names may contain spaces ("Employee 360"); a client sends them percent-encoded and the API decodes them.
+path_patterns:
+  data_product: "[A-Za-z0-9][A-Za-z0-9 _-]*"
+  api_version: "v[0-9]+"
+  job_id: "[A-Za-z0-9][A-Za-z0-9_-]*"
+
+# The Lambda functions in this code base (the "lambda" of each endpoint must be one of these).
+lambdas:
+  - catalog_api
+  - standard_query_api
+  - bulk_query_api
+
+# The interface names an endpoint can use. Exactly one endpoint must use "discovery": it is the endpoint that lists the
+# others, and it is found by this interface, so its path can be changed freely.
+interfaces:
+  - discovery
+  - exploratory
+  - standard-query
+  - bulk-query
+
+# How the caller is identified. Until authentication is added, the caller is named by a query parameter.
+# These rules apply wherever the API reads that parameter. The parameter must also be listed under
+# "query_parameters" of the endpoints that accept it.
+caller:
+  parameter: consumer_account       # the query parameter's name
+  max_length: 128                   # the longest accepted value (1 to 1000)
+  reject_control_characters: true   # refuse values containing control characters such as line breaks or tabs
+
+# The word GET /endpoints shows as an endpoint's status: the first for an endpoint with "implemented: true",
+# the second for one that is still a placeholder.
+statuses:
+  available: available
+  not_implemented: not_implemented
+
+endpoints:
+  - operation_id: list_endpoints
+    method: GET
+    path: /endpoints
+    lambda: catalog_api
+    interface: discovery
+    summary: "List available API endpoints"
+    description: "Lists the endpoints of this API with their status. This route is not part of its own list."
+    implemented: true
+    listed: false
+
+  - operation_id: list_data_products
+    method: GET
+    path: /data-products
+    lambda: catalog_api
+    interface: exploratory
+    summary: "List data products"
+    description: "Lists the data products the consumer holds an ACTIVE grant for."
+    implemented: true
+    query_parameters:
+      - consumer_account
+
+  - operation_id: get_data_product_schema
+    method: GET
+    path: /data-products/{data_product}/{api_version}/schema
+    lambda: catalog_api
+    interface: exploratory
+    summary: "Get a data product schema"
+    description: "Returns the columns, shared filters, base filters, interfaces and formats of a product."
+    implemented: true
+    query_parameters:
+      - consumer_account
+
+  - operation_id: standard_query
+    method: POST
+    path: /data-products/{data_product}/{api_version}/standard-query
+    lambda: standard_query_api
+    interface: standard-query
+    summary: "Run a standard query"
+    description: "Synchronous, paginated retrieval of records as JSON."
+
+  - operation_id: submit_bulk_query
+    method: POST
+    path: /data-products/{data_product}/{api_version}/bulk-query
+    lambda: bulk_query_api
+    interface: bulk-query
+    summary: "Submit a bulk query"
+    description: "Starts an asynchronous bulk export job and returns its job id."
+
+  - operation_id: get_bulk_query_status
+    method: GET
+    path: /data-products/{data_product}/{api_version}/bulk-query/{job_id}/status
+    lambda: bulk_query_api
+    interface: bulk-query
+    summary: "Get bulk query job status"
+    description: "Returns the status of a bulk export job and its download links when ready."
